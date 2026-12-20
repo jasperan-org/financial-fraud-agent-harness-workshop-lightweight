@@ -4,7 +4,8 @@ flask-cors>=4.0
 python-socketio>=5.10
 simple-websocket>=1.0
 
-oracledb>=2.4
+# <26: python-oracledb 26.2.0 fails the skillbox MERGE (CLOB + JSON binds) with ORA-03146.
+oracledb>=2.4,<26
 oracleagentmemory>=26.8
 openai>=1.50
 
