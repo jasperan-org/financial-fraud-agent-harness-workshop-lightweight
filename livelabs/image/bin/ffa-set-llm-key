@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# ffa-set-llm-key [API_KEY [ENDPOINT]]
+# Stores an OCI Generative AI API key (and optionally the endpoint) in
+# app/.env, then restarts the agent backend and JupyterLab so both pick it up.
+# Without arguments it prompts; the key is read without echo.
+set -Eeuo pipefail
+# shellcheck source=ffa-lib.sh
+. /usr/local/lib/ffa/ffa-lib.sh
+
+if [[ ! -w $ENV_FILE ]]; then
+  echo "Cannot write $ENV_FILE. Run this as user $APP_USER (or with sudo)." >&2
+  exit 1
+fi
+
+key=${1:-}
+endpoint=${2:-}
+current_endpoint=$(ffa_env_get "$ENV_FILE" OCI_GENAI_ENDPOINT)
+
+if [[ -z $key ]]; then
+  read -rsp "OCI Generative AI API key: " key
+  echo
+fi
+if [[ -z $key ]]; then
+  echo "No key entered; nothing changed." >&2
+  exit 1
+fi
+if [[ -z $endpoint && -t 0 ]]; then
+  read -rp "OCI Generative AI endpoint [$current_endpoint]: " endpoint
+fi
+endpoint=${endpoint:-$current_endpoint}
+
+ffa_env_set "$ENV_FILE" OCI_GENAI_API_KEY "$key"
+ffa_env_set "$ENV_FILE" OCI_GENAI_ENDPOINT "$endpoint"
+ffa_env_set "$ENV_FILE" LLM_PROVIDER oci
+echo "Saved. Restarting the agent backend and JupyterLab..."
+ffa_systemctl restart ffa-backend.service ffa-jupyter.service
+exec /usr/local/bin/ffa-status --wait 180

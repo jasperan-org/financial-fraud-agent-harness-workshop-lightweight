@@ -1,0 +1,21 @@
+[Unit]
+Description=Financial Fraud Agent workshop - JupyterLab (127.0.0.1:8888, repository root)
+After=ffa-oracle.service ffa-firstboot.service
+Wants=ffa-oracle.service ffa-firstboot.service
+
+[Service]
+User=@APP_USER@
+# The notebooks live at the repository root and import workshop/ and
+# oci_key_rotation.py from it; they read OCI_GENAI_* and LLM_MODEL from the
+# environment.
+WorkingDirectory=@WS_DIR@
+EnvironmentFile=-@WS_DIR@/app/.env
+# Loopback only and token-less: the noVNC desktop browser is the only client.
+ExecStart=/usr/bin/bash -c 'exec @WS_DIR@/.venv/bin/python -m jupyterlab --no-browser --ip=127.0.0.1 --port=8888 --IdentityProvider.token= --ServerApp.root_dir=@WS_DIR@'
+ExecStartPost=/usr/local/bin/ffa-wait-http http://127.0.0.1:8888/lab 120
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=180
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+[Unit]
+Description=Financial Fraud Agent workshop - agent backend (Flask + Socket.IO on :8000)
+Requires=ffa-oracle.service
+After=ffa-oracle.service ffa-firstboot.service
+Wants=ffa-firstboot.service
+
+[Service]
+User=@APP_USER@
+WorkingDirectory=@WS_DIR@/app/backend
+Environment=PYTHONUNBUFFERED=1
+# Launched through bash (bin_t) so SELinux runs the service unconfined instead
+# of denying a direct exec of a file under /home.
+ExecStart=/usr/bin/bash -c 'exec @WS_DIR@/.venv/bin/python -u app.py'
+ExecStartPost=/usr/local/bin/ffa-wait-http http://127.0.0.1:8000/api/health 240
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

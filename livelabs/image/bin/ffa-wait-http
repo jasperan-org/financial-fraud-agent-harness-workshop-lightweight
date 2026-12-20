@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# ffa-wait-http URL [TIMEOUT_SECONDS]
+# Exits 0 once URL answers with a 2xx/3xx status, 1 after TIMEOUT (default 120).
+# Used as ExecStartPost so a unit only turns "active" once it really serves.
+set -u
+url=$1
+deadline=$((SECONDS + ${2:-120}))
+until curl -sf -o /dev/null --max-time 5 "$url"; do
+  if ((SECONDS >= deadline)); then
+    echo "ffa-wait-http: $url not reachable after ${2:-120}s" >&2
+    exit 1
+  fi
+  sleep 2
+done

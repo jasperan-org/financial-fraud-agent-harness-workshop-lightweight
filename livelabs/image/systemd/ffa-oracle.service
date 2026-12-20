@@ -1,0 +1,17 @@
+[Unit]
+Description=Financial Fraud Agent workshop - Oracle AI Database 26ai Free (container oracle-free)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# --wait returns once the container healthcheck reports healthy.
+ExecStart=/usr/bin/docker compose -f @WS_DIR@/livelabs/image/docker-compose.yml up -d --wait
+ExecStop=/usr/bin/docker compose -f @WS_DIR@/livelabs/image/docker-compose.yml stop
+TimeoutStartSec=900
+TimeoutStopSec=300
+
+[Install]
+WantedBy=multi-user.target

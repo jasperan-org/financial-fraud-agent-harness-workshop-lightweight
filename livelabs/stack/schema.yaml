@@ -1,0 +1,198 @@
+title: "Financial Fraud Agent with Oracle AI Database 26ai"
+description: "Workshop VM: noVNC desktop, Oracle AI Database 26ai Free, the memory-aware agent app and JupyterLab."
+stackDescription: "Deploys one VM.Standard.E5.Flex instance (4 OCPUs, 32 GB) for the LiveLabs workshop Build an Autonomous AML Agent with Oracle AI Database 26ai."
+informationalText: "When the apply job finishes, open the Remote Desktop URL. After the workshop, destroy the stack to remove every resource it created."
+schemaVersion: 1.1.0
+version: "20261220"
+locale: "en"
+logoUrl: "https://cloudmarketplace.oracle.com/marketplace/content?contentId=95549453"
+
+variableGroups:
+  - title: "Hidden"
+    visible: false
+    variables:
+      - tenancy_ocid
+      - region
+      - ociTenancyOcid
+      - ociCompartmentOcid
+      - ociRegionIdentifier
+      - ociPublicSubnetOcid
+      - resUserPublicKey
+      - use_marketplace_image
+      - mp_listing_id
+      - mp_listing_resource_version
+      - novnc_delay_sec
+      - desktop_guide_url
+      - desktop_app1_url
+      - desktop_app2_url
+
+  - title: "Workshop Instance"
+    visible: true
+    variables:
+      - compartment_ocid
+      - availability_domain_name
+      - instance_shape
+      - instance_ocpus
+      - instance_memory_gbs
+      - boot_volume_size_gbs
+      - ssh_public_key
+
+  - title: "OCI Generative AI"
+    visible: true
+    variables:
+      - oci_genai_api_key
+      - oci_genai_endpoint
+      - llm_model
+      - oci_genai_fallback_endpoint
+      - oci_genai_fallback_api_key
+      - tavily_api_key
+
+  - title: "Advanced"
+    visible: true
+    variables:
+      - instance_image_id
+      - source_repo_url
+      - source_repo_ref
+      - existing_subnet_id
+
+variables:
+  compartment_ocid:
+    type: oci:identity:compartment:id
+    required: true
+    title: "Compartment"
+    description: "Compartment for the VCN and the workshop instance."
+
+  availability_domain_name:
+    type: oci:identity:availabilitydomain:name
+    required: false
+    title: "Availability domain"
+    description: "Pick one that offers VM.Standard.E5.Flex. Empty = the first availability domain."
+    dependsOn:
+      compartmentId: ${compartment_ocid}
+
+  instance_shape:
+    type: oci:core:instanceshape:name
+    required: true
+    title: "Instance shape"
+    default: "VM.Standard.E5.Flex"
+    pattern: ^VM\.Standard\.E[3-6]\.Flex$
+    dependsOn:
+      compartmentId: ${compartment_ocid}
+
+  instance_ocpus:
+    type: integer
+    required: true
+    title: "OCPUs"
+    description: "4 OCPUs (8 vCPUs) is the tested size. Use at least 2."
+    default: 4
+    minimum: 2
+    maximum: 16
+
+  instance_memory_gbs:
+    type: integer
+    required: true
+    title: "Memory (GB)"
+    description: "32 GB is the tested size. Use at least 16."
+    default: 32
+    minimum: 16
+    maximum: 256
+
+  boot_volume_size_gbs:
+    type: integer
+    required: true
+    title: "Boot volume (GB)"
+    default: 100
+    minimum: 80
+    maximum: 500
+
+  ssh_public_key:
+    type: oci:core:ssh:publickey
+    required: false
+    title: "SSH public key (optional)"
+    description: "Only needed for SSH access as opc. The workshop runs in the browser-based remote desktop."
+
+  oci_genai_api_key:
+    type: password
+    required: false
+    title: "OCI Generative AI API key"
+    description: "Required when building from source (Custom image OCID empty): the database seed calls the model. With a custom image it is optional; learners can run ffa-set-llm-key instead."
+
+  oci_genai_endpoint:
+    type: string
+    required: true
+    title: "OCI Generative AI endpoint"
+    default: "https://inference.generativeai.us-phoenix-1.oci.oraclecloud.com"
+
+  llm_model:
+    type: string
+    required: true
+    title: "Model"
+    default: "xai.grok-4.3"
+
+  oci_genai_fallback_endpoint:
+    type: string
+    required: false
+    title: "Fallback endpoint (optional)"
+    description: "A second OCI Generative AI region. When the primary region rate-limits, the model router switches to it."
+
+  oci_genai_fallback_api_key:
+    type: password
+    required: false
+    title: "Fallback API key (optional)"
+    description: "Key for the fallback endpoint."
+
+  tavily_api_key:
+    type: password
+    required: false
+    title: "Tavily API key (optional)"
+    description: "Enables the agent's web and news search tool."
+
+  instance_image_id:
+    type: string
+    required: false
+    title: "Custom image OCID"
+    description: "LiveLabs custom image. Empty = build everything from source on Oracle Linux 8 (about 30 minutes)."
+
+  source_repo_url:
+    type: string
+    required: false
+    title: "Source repository (build from source only)"
+    default: "https://github.com/jasperan-org/financial-fraud-agent-harness-workshop-lightweight.git"
+
+  source_repo_ref:
+    type: string
+    required: false
+    title: "Source branch or tag (build from source only)"
+    default: "main"
+
+  existing_subnet_id:
+    type: string
+    required: false
+    title: "Existing public subnet OCID"
+    description: "Empty = create a VCN with ingress on 22, 80 and 6080. An existing subnet must allow the same ports."
+
+outputs:
+  remote_desktop:
+    type: link
+    title: "Remote Desktop"
+    displayText: "Open the workshop desktop"
+    visible: true
+
+  instance_public_ip:
+    type: copyableString
+    title: "Instance public IP"
+    visible: true
+
+  workshop_notes:
+    type: string
+    title: "Notes"
+    visible: true
+
+primaryOutputButton: ${remote_desktop}
+
+outputGroups:
+  - title: "Workshop Access"
+    outputs:
+      - ${remote_desktop}
+      - ${instance_public_ip}
+      - ${workshop_notes}

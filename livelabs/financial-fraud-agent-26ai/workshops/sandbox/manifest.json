@@ -1,0 +1,56 @@
+{
+  "workshoptitle": "Build an Autonomous AML Agent with Oracle AI Database 26ai",
+  "help": "livelabs-help-db_us@oracle.com",
+  "tutorials": [
+    {
+      "title": "Introduction",
+      "description": "What you build, the architecture, objectives, and prerequisites",
+      "filename": "../../introduction/introduction.md"
+    },
+    {
+      "title": "Lab 1: Environment Setup",
+      "description": "Verify the LiveLabs compute instance and noVNC remote desktop",
+      "filename": "https://livelabs.oracle.com/cdn/common/labs/verify-compute/verify-compute-ssh-and-novnc.md"
+    },
+    {
+      "title": "Lab 2: Initialize Environment",
+      "description": "Check the workshop services, configure the LLM key, and open JupyterLab and the app",
+      "filename": "../../initialize-environment/initialize-environment.md"
+    },
+    {
+      "title": "Lab 3: Setup and Long-Term Memory with OAMP",
+      "description": "Notebook Parts 1-2: connect and run the preflight, then TODO 1 (QUESTION), TODO 2 (recall_memories) and TODO 3 (_scan_tables)",
+      "filename": "../../oamp-memory/oamp-memory.md"
+    },
+    {
+      "title": "Lab 4: Finding the Right Information",
+      "description": "Notebook Part 3: the AML knowledge store, TODO 4 (retrieve_knowledge) with in-database rerank, and hybrid search with RRF",
+      "filename": "../../hybrid-retrieval/hybrid-retrieval.md"
+    },
+    {
+      "title": "Lab 5: The Toolbox and Skillbox Patterns",
+      "description": "Notebook Part 4: TODO 5 (retrieve_tools), TODO 6 (tool_run_sql), the core toolset, and TODO 7 (tool_list_skills)",
+      "filename": "../../tools-and-skills/tools-and-skills.md"
+    },
+    {
+      "title": "Lab 6: Context Engineering and the Agent Loop",
+      "description": "Notebook Part 5: the system prompt, the context card, TODO 8 (agent_turn), the two-turn demo, and tool-output offload",
+      "filename": "../../agent-loop/agent-loop.md"
+    },
+    {
+      "title": "Lab 7: Autonomous AML Triage",
+      "description": "Notebook Part 6: work the alert queue, record decisions with reasons and confidence, and read the impact board",
+      "filename": "../../aml-triage/aml-triage.md"
+    },
+    {
+      "title": "Lab 8: Run the Meridian Bank App",
+      "description": "Ask the agent, switch personas to see identity enforced by the database, read the memory pane, and work the queue in the Autonomous tab",
+      "filename": "../../run-app/run-app.md"
+    },
+    {
+      "title": "Need Help?",
+      "description": "Solutions to common problems and directions for receiving live help",
+      "filename": "https://livelabs.oracle.com/cdn/common/labs/need-help/need-help-livelabs.md"
+    }
+  ]
+}

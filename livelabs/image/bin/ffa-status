@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# ffa-status [--wait SECONDS]
+# Prints the state of every workshop component. Exit 0 when the database,
+# backend, chat UI and JupyterLab all answer; an unset LLM key is reported but
+# does not fail the check (only the chat and LLM notebook cells need it).
+# --wait polls until everything answers or SECONDS elapse.
+set -u
+# shellcheck source=ffa-lib.sh
+. /usr/local/lib/ffa/ffa-lib.sh
+
+wait_s=0
+if [[ ${1:-} == --wait ]]; then
+  wait_s=${2:-300}
+fi
+
+http_state() { curl -sf -o /dev/null --max-time 5 "$1" && echo OK || echo DOWN; }
+
+collect() {
+  db_health=$(docker inspect -f '{{.State.Health.Status}}' oracle-free 2>/dev/null || echo unknown)
+  backend=$(http_state http://127.0.0.1:8000/api/health)
+  frontend=$(http_state http://127.0.0.1:3000/)
+  jupyter=$(http_state http://127.0.0.1:8888/lab)
+  [[ $db_health == healthy && $backend == OK && $frontend == OK && $jupyter == OK ]]
+}
+
+deadline=$((SECONDS + wait_s))
+while :; do
+  collect && ok=0 && break
+  ok=1
+  ((SECONDS >= deadline)) && break
+  sleep 5
+done
+
+row() { printf '  %-42s %s\n' "$1" "$2"; }
+echo "Financial Fraud Agent workshop"
+for unit in "${FFA_SERVICES[@]}"; do
+  row "$unit" "$(systemctl is-active "$unit" 2>/dev/null || true)"
+done
+row "Oracle AI Database (oracle-free)" "$db_health"
+row "Agent backend  :8000/api/health" "$backend"
+row "Chat UI        http://localhost:3000" "$frontend"
+row "JupyterLab     http://localhost:8888/lab" "$jupyter"
+if ffa_llm_key_configured; then
+  row "OCI Generative AI API key" "configured"
+else
+  row "OCI Generative AI API key" "NOT SET - run: ffa-set-llm-key"
+fi
+row "LLM model" "$(ffa_env_get "$ENV_FILE" LLM_MODEL)"
+row "LLM endpoint" "$(ffa_env_get "$ENV_FILE" OCI_GENAI_ENDPOINT)"
+if ((ok != 0)); then
+  echo
+  echo "  Something is down. Logs: journalctl -u <service> -n 100 --no-pager"
+  echo "  Restart everything:      ffa-restart"
+fi
+exit "$ok"

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Build-from-source mode: noVNC desktop + full workshop install on a stock
+# Oracle Linux 8 image. Progress: sudo tail -f /var/log/ffa-build.log
+exec >>/var/log/ffa-build.log 2>&1
+set -euxo pipefail
+echo "ffa build started $(date -Is)"
+dnf -y install git
+rm -rf /opt/ffa-src
+git clone --depth 1 --branch "${repo_ref}" "${repo_url}" /opt/ffa-src
+bash /opt/ffa-src/livelabs/image/setup-desktop.sh
+# Provisioning needs the LLM key (seed.py's schema scan calls the model).
+# Hand the stack's OCI Generative AI settings from instance metadata to the
+# install, with tracing off so the keys stay out of this log.
+set +x
+md() { curl -sf --max-time 5 -H 'Authorization: Bearer Oracle' "http://169.254.169.254/opc/v2/instance/metadata/$1" || true; }
+OCI_GENAI_API_KEY=$(md oci_genai_api_key)
+OCI_GENAI_ENDPOINT=$(md oci_genai_endpoint)
+OCI_GENAI_FALLBACK_ENDPOINT=$(md oci_genai_fallback_endpoint)
+OCI_GENAI_FALLBACK_API_KEY=$(md oci_genai_fallback_api_key)
+TAVILY_API_KEY=$(md tavily_api_key)
+export OCI_GENAI_API_KEY OCI_GENAI_ENDPOINT OCI_GENAI_FALLBACK_ENDPOINT OCI_GENAI_FALLBACK_API_KEY TAVILY_API_KEY
+bash /opt/ffa-src/livelabs/image/install-workshop.sh
+set -x
+echo "ffa build finished $(date -Is)"

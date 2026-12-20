@@ -114,6 +114,7 @@ Then start the app in two terminals: `cd app/backend && python app.py` (→ :800
 | `.nbwork/` | Notebook generator: `parts/` (source of both notebooks), `nbparts.py`, `sync_figures.py` |
 | `figures_new/` | Figure sources (manifests, SVG/TeX, build scripts) and the `figcell.py` renderer |
 | `scripts/` | `check_notebooks.py`, the validator for the generated notebook pair |
+| `livelabs/` | LiveLabs package: custom-image build kit, Resource Manager stack, and the workshop's lab guides ([runbook](livelabs/README.md)) |
 
 ## Stack
 

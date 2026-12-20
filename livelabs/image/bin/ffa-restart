@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# ffa-restart — restarts the database, backend, chat UI and JupyterLab in
+# dependency order, then waits for all of them to answer.
+set -Eeuo pipefail
+# shellcheck source=ffa-lib.sh
+. /usr/local/lib/ffa/ffa-lib.sh
+
+ffa_systemctl restart "${FFA_SERVICES[@]}"
+exec /usr/local/bin/ffa-status --wait 300

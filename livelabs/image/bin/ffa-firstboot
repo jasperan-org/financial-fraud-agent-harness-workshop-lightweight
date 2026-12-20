@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# ffa-firstboot — runs once per OCI instance (ffa-firstboot.service).
+# Gives each instance launched from the custom image its own Flask secret and
+# copies optional workshop settings from instance metadata into app/.env:
+#   oci_genai_api_key  -> OCI_GENAI_API_KEY
+#   oci_genai_endpoint -> OCI_GENAI_ENDPOINT
+#   llm_model          -> LLM_MODEL
+#   tavily_api_key     -> TAVILY_API_KEY
+#   oci_genai_fallback_endpoint / oci_genai_fallback_api_key
+#                      -> OCI_GENAI_FALLBACK_ENDPOINT / OCI_GENAI_FALLBACK_API_KEY
+#                         (optional second region for the model router)
+# The LiveLabs / ORM stack sets these keys in oci_core_instance.metadata.
+#
+# It also re-seeds FINANCE. seed_finance draws the same Meridian Bank world
+# every time (fixed RNG seed) but dates it relative to the moment it runs, and
+# the AML patterns sit 1-20 days back. Seeded at image-build time, the Part 6
+# alert queue (last 30 days) would be empty on an image a few weeks old.
+# setup_deep_security.py follows because the re-seed drops the identity
+# policies with the tables. The marker is written only after both succeed, so
+# a failure is retried at the next boot.
+set -Eeuo pipefail
+# shellcheck source=ffa-lib.sh
+. /usr/local/lib/ffa/ffa-lib.sh
+
+imds() {
+  curl -sf --max-time 5 -H 'Authorization: Bearer Oracle' \
+    "http://169.254.169.254/opc/v2/instance/$1"
+}
+
+instance_id=""
+for _ in $(seq 1 30); do
+  if instance_id=$(imds id); then
+    break
+  fi
+  sleep 2
+done
+if [[ -z $instance_id ]]; then
+  echo "ffa-firstboot: instance metadata service unreachable; $ENV_FILE left unchanged"
+  exit 0
+fi
+
+marker=/var/lib/ffa/firstboot.instance
+if [[ -f $marker && $(<"$marker") == "$instance_id" ]]; then
+  echo "ffa-firstboot: already initialized for this instance"
+  exit 0
+fi
+
+ffa_env_set "$ENV_FILE" FLASK_SECRET_KEY "$(openssl rand -hex 32)"
+for pair in oci_genai_api_key:OCI_GENAI_API_KEY oci_genai_endpoint:OCI_GENAI_ENDPOINT \
+  llm_model:LLM_MODEL tavily_api_key:TAVILY_API_KEY \
+  oci_genai_fallback_endpoint:OCI_GENAI_FALLBACK_ENDPOINT \
+  oci_genai_fallback_api_key:OCI_GENAI_FALLBACK_API_KEY; do
+  value=$(imds "metadata/${pair%%:*}" || true)
+  if [[ -n $value ]]; then
+    ffa_env_set "$ENV_FILE" "${pair#*:}" "$value"
+    echo "ffa-firstboot: ${pair#*:} set from instance metadata"
+  fi
+done
+
+echo "ffa-firstboot: re-seeding FINANCE with dates anchored to today"
+runuser -u "$APP_USER" -- bash -c "cd '$WS_DIR/app' && '$WS_DIR/.venv/bin/python' -c '
+import sys
+sys.path.insert(0, \"backend\")
+from config import DEMO_PASS, DEMO_USER, SYS_DSN
+from db.connection import connect
+from db.seed_finance import seed
+conn = connect(DEMO_USER, DEMO_PASS, SYS_DSN)
+seed(conn)
+conn.close()
+' && exec '$WS_DIR/.venv/bin/python' scripts/setup_deep_security.py"
+
+mkdir -p /var/lib/ffa
+echo "$instance_id" >"$marker"

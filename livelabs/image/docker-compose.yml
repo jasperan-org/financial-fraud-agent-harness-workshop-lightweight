@@ -1,0 +1,29 @@
+# Oracle AI Database 26ai Free for the LiveLabs custom image.
+# Same image as .devcontainer/docker-compose.yml (full build: Spatial + Oracle
+# Text are required; the -slim variant strips both). Differences for the VM:
+#   - listener bound to 127.0.0.1 only (the noVNC desktop is the only client);
+#   - restart policy "no": systemd (ffa-oracle.service) owns the lifecycle.
+name: ffa
+
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-faststart
+    container_name: oracle-free
+    restart: "no"
+    # Room for SHUTDOWN IMMEDIATE before Docker escalates to SIGKILL (default 10 s).
+    stop_grace_period: 2m
+    environment:
+      ORACLE_PASSWORD: OraclePwd_2025
+    ports:
+      - "127.0.0.1:1521:1521"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 20s
+      timeout: 10s
+      retries: 30
+      start_period: 180s
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+
+volumes:
+  oracle-data:

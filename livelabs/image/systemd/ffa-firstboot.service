@@ -1,0 +1,14 @@
+[Unit]
+Description=Financial Fraud Agent workshop - per-instance settings from OCI instance metadata, FINANCE re-seed
+After=network-online.target ffa-oracle.service
+Wants=network-online.target ffa-oracle.service
+Before=ffa-backend.service ffa-jupyter.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/bin/ffa-firstboot
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
